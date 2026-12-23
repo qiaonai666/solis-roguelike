@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F1115" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="孤星 SOLIS" />
+  <title>孤星 · SOLIS</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- In-Game Minimalist HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="xp-rail">
+        <div id="xpFill" class="xp-fill"></div>
+      </div>
+
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="stat-pill">
+            <span class="label">LV</span>
+            <span id="hudLevel" class="val tabular">1</span>
+          </div>
+          <div class="stat-pill">
+            <span class="icon-mini">✦</span>
+            <span id="hudKills" class="val tabular">0</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <span id="hudTime" class="timer tabular">00:00</span>
+          <span id="hudWave" class="wave-tag">WAVE I</span>
+        </div>
+
+        <div class="hud-right">
+          <button id="btnMuteHud" class="icon-btn" aria-label="声音开关">
+            <svg viewBox="0 0 24 24" class="icon-sound-on"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
+            <svg viewBox="0 0 24 24" class="icon-sound-off hidden"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6" fill="none"/></svg>
+          </button>
+          <button id="btnPause" class="icon-btn" aria-label="暂停">
+            <svg viewBox="0 0 24 24"><rect x="7" y="5" width="3" height="14" rx="1"/><rect x="14" y="5" width="3" height="14" rx="1"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="bossBar" class="boss-bar hidden">
+        <div class="boss-meta">
+          <span id="bossName">日蚀 · 卫士</span>
+          <span id="bossHpText" class="tabular"></span>
+        </div>
+        <div class="boss-track">
+          <div id="bossHpFill" class="boss-fill"></div>
+        </div>
+      </div>
+
+      <div id="bossWarn" class="boss-warn hidden">
+        <span class="warn-line"></span>
+        <span id="bossWarnText">强敌降临</span>
+        <span class="warn-line"></span>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="hud-vitals">
+          <div class="hp-row">
+            <span id="hpText" class="hp-num tabular">100 / 100</span>
+            <span id="hudDust" class="dust-live tabular">◆ +0</span>
+          </div>
+          <div class="hp-track">
+            <div id="hpGhost" class="hp-ghost"></div>
+            <div id="hpFill" class="hp-fill"></div>
+          </div>
+          <div id="slotBar" class="slot-bar"></div>
+        </div>
+
+        <button id="btnDash" class="dash-btn" aria-label="冲刺">
+          <svg class="dash-ring" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="28" class="ring-bg" />
+            <circle id="dashRingProgress" cx="32" cy="32" r="28" class="ring-fg" />
+          </svg>
+          <span class="dash-label">冲刺</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Home / Title Overlay -->
+    <section id="titleScreen" class="overlay title-screen">
+      <div class="title-top">
+        <span class="eyebrow">MINIMAL ROGUELIKE</span>
+        <button id="btnMuteTitle" class="icon-btn" aria-label="声音开关">
+          <svg viewBox="0 0 24 24" class="icon-sound-on"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
+          <svg viewBox="0 0 24 24" class="icon-sound-off hidden"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6" fill="none"/></svg>
+        </button>
+      </div>
+
+      <div class="title-hero">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="0 0 160 160">
+            <circle cx="80" cy="80" r="68" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />
+            <circle cx="80" cy="80" r="52" fill="none" stroke="#D6B26E" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="6 6" class="spin-slow" />
+            <polygon points="80,28 110,80 80,132 50,80" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <polygon points="80,54 96,80 80,106 64,80" fill="currentColor" />
+            <circle cx="80" cy="80" r="4" fill="#D6B26E" />
+          </svg>
+        </div>
+        <h1 class="game-title">孤 星</h1>
+        <p class="game-subtitle">S O L I S</p>
+        <p class="game-tagline">拖动移动 · 自动迎敌 · 升级构筑</p>
+      </div>
+
+      <div class="title-actions">
+        <div class="record-strip">
+          <div class="record-item">
+            <span class="r-label">最佳生存</span>
+            <span id="bestTime" class="r-val tabular">00:00</span>
+          </div>
+          <div class="record-sep"></div>
+          <div class="record-item">
+            <span class="r-label">最高击杀</span>
+            <span id="bestKills" class="r-val tabular">0</span>
+          </div>
+          <div class="record-sep"></div>
+          <div class="record-item">
+            <span class="r-label">余辉</span>
+            <span id="totalDust" class="r-val dust tabular">0</span>
+          </div>
+        </div>
+
+        <button id="btnStart" class="btn-primary">开始游戏</button>
+        <button id="btnOpenMeta" class="btn-ghost">余辉强化</button>
+        <div class="hint-line">支持触屏摇杆 · 桌面可用 WASD / 方向键与空格冲刺</div>
+      </div>
+    </section>
+
+    <!-- Level Up Overlay -->
+    <section id="levelUpScreen" class="overlay modal-overlay hidden">
+      <div class="modal-sheet">
+        <div class="sheet-header">
+          <span class="eyebrow gold">LEVEL UP</span>
+          <h2 id="levelUpTitle">升至 Lv.2</h2>
+          <p class="sheet-sub">选择一项武装或铭文</p>
+        </div>
+        <div id="upgradeCards" class="upgrade-cards"></div>
+        <div class="sheet-footer">
+          <button id="btnReroll" class="btn-reroll">换一批 (<span id="rerollCount">1</span>)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pauseScreen" class="overlay modal-overlay hidden">
+      <div class="modal-panel">
+        <span class="eyebrow">PAUSED</span>
+        <h2 class="panel-title">已暂停</h2>
+        <div id="pauseStats" class="summary-grid compact"></div>
+        <div id="pauseBuild" class="build-list"></div>
+        <div class="panel-actions">
+          <button id="btnResume" class="btn-primary">继续战斗</button>
+          <button id="btnRestartFromPause" class="btn-ghost">重新开始</button>
+          <button id="btnHomeFromPause" class="btn-link">返回主界面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameOverScreen" class="overlay modal-overlay hidden">
+      <div class="modal-panel">
+        <div class="over-head">
+          <span class="eyebrow red">RUN ENDED</span>
+          <h2 id="overTitle" class="panel-title">星光熄灭</h2>
+          <span id="newRecordBadge" class="record-badge hidden">新纪录</span>
+        </div>
+        <div id="overStats" class="summary-grid"></div>
+        <div id="overBuild" class="build-list"></div>
+        <div class="panel-actions">
+          <button id="btnRetry" class="btn-primary">再来一局</button>
+          <button id="btnMetaFromOver" class="btn-ghost">余辉强化</button>
+          <button id="btnHomeFromOver" class="btn-link">返回主界面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meta Upgrades Overlay -->
+    <section id="metaScreen" class="overlay modal-overlay hidden">
+      <div class="modal-panel meta-panel">
+        <div class="meta-header">
+          <div>
+            <span class="eyebrow gold">SANCTUARY</span>
+            <h2 class="panel-title left">余辉强化</h2>
+          </div>
+          <div class="dust-bank">
+            <span class="dust-icon">◆</span>
+            <span id="metaDust" class="tabular">0</span>
+          </div>
+        </div>
+        <div id="metaList" class="meta-list"></div>
+        <div class="panel-actions">
+          <button id="btnCloseMeta" class="btn-primary">完成</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
